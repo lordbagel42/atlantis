@@ -338,9 +338,6 @@
 
     function onKeyDown(event) {
         if (event.defaultPrevented) return;
-        // Keys typed in the slicer are the slicer's: its own shortcuts (and
-        // S, E, N...) must not also skip or end the review.
-        if (event.target.closest && event.target.closest('[data-slicer-host]')) return;
         var dialog = shortcutsDialog();
 
         if (event.key === 'Escape') {

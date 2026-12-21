@@ -1,7 +1,10 @@
 {% comment %}
 The hosted slicer (Orca Cloud, through orca-slicer.js). It opens the ship's
 newest journal model (review.slicer_model), and the reviewer slices it to
-answer the two checklist items that need a slicer. Requests go to
+answer the two checklist items that need a slicer. It is set up the way
+#atlantis-reviewers asks everyone to slice: a Bambu Lab A1 with a 0.4 mm
+nozzle (0.2 mm only to recheck fine detail), supports on, and everything
+inside 256 mm. Requests go to
 root/orca/, which adds the API key (views/admin/orca.py). Like the CAD cards,
 the slicer is only fetched once the card is open and on screen. Shown only
 when settings.SLICER_PROTOTYPE is on.
@@ -28,6 +31,30 @@ when settings.SLICER_PROTOTYPE is on.
     const summary = card.querySelector('[data-slicer-summary]');
     const model = JSON.parse(document.getElementById('rv-slicer-model').textContent);
     let started = false;
+
+    const A1 = (nozzle) => ({ vendor: 'BBL', name: `Bambu Lab A1 ${nozzle} nozzle` });
+    const LIMIT_MM = 256;
+
+    // The filament section starts folded: the reviewer has nothing to choose
+    // there. Its header unfolds it (see .rv-slicer in review.css).
+    host.addEventListener('click', (event) => {
+        const header = event.target.closest('.sidebar-section > .section-header');
+        if (!header || event.target.closest('button') || !header.parentElement.querySelector('.filament-list')) return;
+        host.classList.toggle('is-filaments-open');
+    });
+
+    function sliceSummary(result) {
+        const s = result.stats;
+        const size = s.sizeMm.map((mm) => Math.round(mm)).join(' \u00d7 ');
+        const fits = s.sizeMm.every((mm) => mm <= LIMIT_MM);
+        const warnings = result.warnings.length;
+        return [
+            `${size} mm, ${fits ? 'fits' : 'over'} ${LIMIT_MM} mm`,
+            warnings ? `${warnings} warning${warnings === 1 ? '' : 's'} to check` : 'no warnings',
+            s.printTimeLabel,
+            `${s.filamentGrams.toFixed(1)} g`,
+        ].join(' \u00b7 ');
+    }
 
     // The reviewer pages' colours ("dark oceanic"), from orca-cloud's
     // examples/embed/src/atlantisTheme.ts. Each token follows the page's own
@@ -87,12 +114,13 @@ when settings.SLICER_PROTOTYPE is on.
                 tabs: ['prepare', 'preview'], export: false, import: !model,
                 primitives: false, multiPlate: false, backendSettings: false,
             },
+            profiles: { printers: [A1('0.4'), A1('0.2')], defaultPrinter: A1('0.4') },
+            settings: { locked: { enable_support: '1' } },
             theme,
-            onSliced: (result) => {
-                const s = result.stats;
-                summary.textContent = `Sliced \u00b7 ${s.printTimeLabel} \u00b7 ${s.filamentGrams.toFixed(1)} g \u00b7 ${s.layers} layers`;
-            },
-            onError: (message) => { summary.textContent = message; },
+            onSliced: (result) => { summary.textContent = sliceSummary(result); },
+            // OrcaSlicer refuses to slice a model with a floating part, so an
+            // error here usually means something can't be printed.
+            onError: (message) => { summary.textContent = `Didn't slice: ${message}`; },
         });
         if (!model) {
             summary.textContent = 'No journal model to open. Load one from the listing.';

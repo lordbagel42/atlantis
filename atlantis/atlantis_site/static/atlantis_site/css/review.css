@@ -3721,3 +3721,42 @@ html.rv-fusion-locked { overflow: hidden; }
     height: 640px;
     border-top: 1px solid var(--oc-line);
 }
+
+/* The plate bar only repeats the bed and mesh, and the printer is fixed, so
+   neither its gear, the plate bar nor extra filament slots have anything
+   for a reviewer. */
+.root-page .rv-slicer .plate-bar,
+.root-page .rv-slicer [aria-label="Edit printer settings"],
+.root-page .rv-slicer [aria-label="Add filament slot"] {
+    display: none;
+}
+
+/* Preview's move scrubber sits clear of the plate bar; with that gone it
+   drops to the bottom, under the camera buttons. */
+.root-page .rv-slicer .move-scrubber {
+    bottom: 12px;
+}
+
+/* The filament section folds to its header until the header is clicked
+   (_rv_slicer.html toggles is-filaments-open). */
+.root-page .rv-slicer .sidebar-section:has(.filament-list) > .section-header {
+    cursor: pointer;
+}
+
+.root-page .rv-slicer .sidebar-section:has(.filament-list) > .section-header .section-title::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 140ms ease;
+}
+
+.root-page .rv-slicer.is-filaments-open .sidebar-section:has(.filament-list) > .section-header .section-title::after {
+    transform: rotate(45deg);
+}
+
+.root-page .rv-slicer:not(.is-filaments-open) .sidebar-section:has(.filament-list) > :not(.section-header) {
+    display: none;
+}
