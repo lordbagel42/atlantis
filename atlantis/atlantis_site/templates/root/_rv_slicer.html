@@ -46,6 +46,9 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
         </div>
         <input type="file" multiple accept=".stl,.3mf,.obj,.zip" hidden data-slicer-file>
         <div hidden>
+            <button type="button" class="btn" aria-expanded="false" aria-label="Settings" title="Settings" data-slicer-settings data-slicer-topbar="left">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v10h-11zM6 3v10"/></svg><span>Settings</span>
+            </button>
             <button type="button" class="btn" data-slicer-add data-slicer-topbar="left" title="Add STL, 3MF, OBJ or .zip files, or drop them anywhere on the page">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add files
             </button>
@@ -126,6 +129,12 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
 
     // Runs after each of the slicer's renders.
     function follow() {
+        // It shuts its own settings panel in a narrow window. Ours stays
+        // mounted, and closes by sliding away.
+        if (!workspace.sidebarOpen) {
+            showSettings(false);
+            workspace.setSidebarOpen(true);
+        }
         const bare = !opening && !workspace.activePlate.objects.length;
         if (bare && empty.hidden) {
             sliced = false;
@@ -217,7 +226,6 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
             onError: (message) => { sliced = false; status(message, 'Problem', 'fail'); },
         });
         await slicer.importFiles([]);   // resolves once the slicer has rendered
-        workspace.setSidebarOpen(false);
         for (const control of card.querySelectorAll('[data-slicer-topbar="left"]')) host.querySelector('.topbar-left').append(control);
         host.querySelector('.topbar-right').prepend(supportsSwitch);
         if (model) {
@@ -229,6 +237,26 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
         }
         return slicer;
     }
+
+    /* ---------- settings ---------- */
+
+    // The slicer removes its settings panel outright when it closes, which
+    // leaves nothing to animate, so it is kept open and shown or hidden here.
+    const settingsButton = card.querySelector('[data-slicer-settings]');
+
+    function showSettings(open) {
+        card.querySelector('.rv-slicer').toggleAttribute('data-settings-open', open);
+        settingsButton.setAttribute('aria-expanded', String(open));
+    }
+
+    settingsButton.addEventListener('click', () => showSettings(settingsButton.getAttribute('aria-expanded') !== 'true'));
+
+    // The panel's own ways out, in a narrow window: Done, and the scrim.
+    host.addEventListener('click', (event) => {
+        if (!event.target.closest('.mobile-backdrop, .sidebar-mobile-header .btn')) return;
+        event.stopPropagation();
+        showSettings(false);
+    }, true);
 
     /* ---------- supports ---------- */
 

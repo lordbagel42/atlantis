@@ -3768,6 +3768,7 @@ html.rv-fusion-locked { overflow: hidden; }
 .root-page .rv-slicer .status-pill,
 .root-page .rv-slicer .topbar-help-btn,
 .root-page .rv-slicer .plate-bar,
+.root-page .rv-slicer .topbar-left > .icon-btn,
 .root-page .rv-slicer .left-sidebar > .sidebar-section:has(.profile-trigger, .filament-list),
 .root-page .rv-slicer .left-sidebar > .sidebar-section .icon-btn,
 .root-page .rv-slicer .left-sidebar .segmented,
@@ -3794,9 +3795,7 @@ html.rv-fusion-locked { overflow: hidden; }
 
 .root-page .rv-slicer .topbar-right { justify-content: flex-end; }
 
-.root-page .rv-slicer .topbar .btn,
-.root-page .rv-slicer .topbar-left > .icon-btn {
-    width: auto;
+.root-page .rv-slicer .topbar .btn {
     height: 34px !important; /* the library sets Slice's height inline */
     padding: 0 12px !important;
     gap: 7px;
@@ -3807,15 +3806,7 @@ html.rv-fusion-locked { overflow: hidden; }
 
 .root-page .rv-slicer .topbar .btn-primary { font-weight: 600; }
 
-.root-page .rv-slicer .topbar-left > .icon-btn {
-    border: 1px solid var(--oc-line-2);
-    background: var(--oc-surface-2);
-    color: var(--oc-ink);
-}
-
-.root-page .rv-slicer .topbar-left > .icon-btn::after { content: "Settings"; }
-
-.root-page .rv-slicer .orca-slicer:has(.left-sidebar) .topbar-left > .icon-btn {
+.root-page .rv-slicer .topbar [data-slicer-settings][aria-expanded="true"] {
     border-color: var(--oc-tide);
     background: var(--oc-tide-soft);
     color: var(--oc-tide);
@@ -3863,7 +3854,82 @@ html.rv-fusion-locked { overflow: hidden; }
 .root-page [aria-checked="true"] > .rv-slicer-switch { background: var(--oc-btn-2); }
 .root-page [aria-checked="true"] > .rv-slicer-switch::after { transform: translateX(14px); }
 
+/* ---------- the settings panel ---------- */
+
+/* It slides over the plate and never takes width from it: resizing the 3D
+   view clears it for a frame, which shows as a flicker. The view moves half
+   the panel's width instead, so the model stays in the middle of what is
+   left, and what floats over the view keeps clear of the panel. */
+.root-page .rv-slicer .workspace-body {
+    --rv-settings: 0px;
+    --rv-slide: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.root-page .rv-slicer .left-sidebar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform var(--rv-slide), visibility 0s 220ms;
+}
+
+.root-page .rv-slicer .mobile-backdrop {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--rv-slide), visibility 0s 220ms;
+}
+
+.root-page .rv-slicer[data-settings-open] :is(.left-sidebar, .mobile-backdrop) {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+}
+
+.root-page .rv-slicer .viewport-canvas-host {
+    transform: translateX(calc(var(--rv-settings) / 2));
+    transition: transform var(--rv-slide);
+}
+
+.root-page .rv-slicer .camera-hud {
+    left: calc(12px + var(--rv-settings) / 2); /* it moves with the view too */
+    transition: left var(--rv-slide), bottom var(--rv-slide);
+}
+
+.root-page .rv-slicer .prepare-toolbar {
+    left: calc(50% + var(--rv-settings) / 2);
+    transition: left var(--rv-slide);
+}
+
+/* Under 961px the library lays the panel over everything, behind a scrim. */
+@container (min-width: 961px) {
+    .root-page .rv-slicer .left-sidebar { width: 276px; }
+    .root-page .rv-slicer[data-settings-open] .workspace-body { --rv-settings: 276px; }
+
+    .root-page .rv-slicer .prepare-toolbar { max-width: calc(100% - 24px - var(--rv-settings)); }
+
+    .root-page .rv-slicer .move-scrubber {
+        left: calc(14px + var(--rv-settings));
+        transition: left var(--rv-slide);
+    }
+}
+
 /* ---------- over the plate ---------- */
+
+/* What comes and goes over the plate fades in rather than popping. */
+.root-page .rv-slicer :is(.prepare-toolbar, .tool-inspector, .preview-hud, .layer-slider-rail, .move-scrubber, .toast, .rv-slicer-empty) {
+    animation: rv-slicer-in 180ms ease-out;
+}
+
+@keyframes rv-slicer-in {
+    from { opacity: 0; translate: 0 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .root-page .rv-slicer .rv-slicer-empty { animation: none; }
+}
 
 /* Arrange is the one tool everybody needs, so it says its name. */
 .root-page .rv-slicer .prepare-toolbar button[aria-label^="Auto-Arrange"] {
@@ -3901,7 +3967,7 @@ html.rv-fusion-locked { overflow: hidden; }
         right: 12px;
         bottom: 12px;
         left: auto;
-        max-width: calc(100% - 340px);
+        max-width: calc(100% - 340px - var(--rv-settings));
     }
 
     .root-page .rv-slicer .toast.toast-preview {
@@ -3970,7 +4036,7 @@ html.rv-fusion-locked { overflow: hidden; }
 
 @container (max-width: 860px) {
     .root-page .rv-slicer .rv-slicer-listing { display: none; }
-    .root-page .rv-slicer .topbar-left > .icon-btn::after { content: none; }
+    .root-page .rv-slicer [data-slicer-settings] span { display: none; }
 }
 
 @container (max-width: 680px) {
