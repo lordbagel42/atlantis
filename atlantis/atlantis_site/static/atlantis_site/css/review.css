@@ -3722,12 +3722,12 @@ html.rv-fusion-locked { overflow: hidden; }
     border-top: 1px solid var(--oc-line);
 }
 
-/* The plate bar only repeats the bed and mesh, and the printer is fixed, so
-   neither its gear, the plate bar nor extra filament slots have anything
-   for a reviewer. */
+/* What a reviewer has no use for: the brand mark, the plate bar (bed and
+   mesh again), and the printer and filament sections, since both are fixed
+   to the reviewers' A1 setup. */
+.root-page .rv-slicer .brand-mark,
 .root-page .rv-slicer .plate-bar,
-.root-page .rv-slicer [aria-label="Edit printer settings"],
-.root-page .rv-slicer [aria-label="Add filament slot"] {
+.root-page .rv-slicer .left-sidebar > .sidebar-section:has(.profile-trigger, .filament-list) {
     display: none;
 }
 
@@ -3743,26 +3743,27 @@ html.rv-fusion-locked { overflow: hidden; }
     bottom: 64px !important;
 }
 
-/* The filament section folds to its header until the header is clicked
-   (_rv_slicer.html toggles is-filaments-open). */
-.root-page .rv-slicer .sidebar-section:has(.filament-list) > .section-header {
-    cursor: pointer;
+/* Preview's panel keeps the colour scheme and the line-type breakdown, which
+   is where floating regions and supports show. The card summary already
+   gives time and filament, and the view toggles and G-code tools are not
+   part of a review. */
+.root-page .rv-slicer .preview-hud-body > .stat-grid,
+.root-page .rv-slicer .preview-hud-body > div:has(> label),
+.root-page .rv-slicer .preview-hud-body > div:last-child:has(> .btn) {
+    display: none !important; /* the library sets display inline */
 }
 
-.root-page .rv-slicer .sidebar-section:has(.filament-list) > .section-header .section-title::after {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: rotate(-45deg);
-    transition: transform 140ms ease;
+.root-page .rv-slicer .preview-hud-body > div:first-child > span {
+    white-space: nowrap;
 }
 
-.root-page .rv-slicer.is-filaments-open .sidebar-section:has(.filament-list) > .section-header .section-title::after {
-    transform: rotate(45deg);
+.root-page .rv-slicer .preview-hud-body > div:first-child {
+    gap: 10px;
 }
 
-.root-page .rv-slicer:not(.is-filaments-open) .sidebar-section:has(.filament-list) > :not(.section-header) {
-    display: none;
+.root-page .rv-slicer .preview-hud-body > div:first-child > select {
+    flex: 1;
+    min-width: 0;
+    width: auto !important;
 }
+

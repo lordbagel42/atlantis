@@ -3,8 +3,9 @@ The hosted slicer (Orca Cloud, through orca-slicer.js). It opens the ship's
 newest journal model (review.slicer_model), and the reviewer slices it to
 answer the two checklist items that need a slicer. It is set up the way
 #atlantis-reviewers asks everyone to slice: a Bambu Lab A1 with a 0.4 mm
-nozzle (0.2 mm only to recheck fine detail), supports on, and everything
-inside 256 mm. Requests go to
+nozzle, supports on, and everything inside 256 mm. The printer and filament
+are fixed, so their sidebar sections are hidden (see .rv-slicer in
+review.css). Requests go to
 root/orca/, which adds the API key (views/admin/orca.py). Like the CAD cards,
 the slicer is only fetched once the card is open and on screen. Shown only
 when settings.SLICER_PROTOTYPE is on.
@@ -32,16 +33,8 @@ when settings.SLICER_PROTOTYPE is on.
     const model = JSON.parse(document.getElementById('rv-slicer-model').textContent);
     let started = false;
 
-    const A1 = (nozzle) => ({ vendor: 'BBL', name: `Bambu Lab A1 ${nozzle} nozzle` });
+    const A1 = { vendor: 'BBL', name: 'Bambu Lab A1 0.4 nozzle' };
     const LIMIT_MM = 256;
-
-    // The filament section starts folded: the reviewer has nothing to choose
-    // there. Its header unfolds it (see .rv-slicer in review.css).
-    host.addEventListener('click', (event) => {
-        const header = event.target.closest('.sidebar-section > .section-header');
-        if (!header || event.target.closest('button') || !header.parentElement.querySelector('.filament-list')) return;
-        host.classList.toggle('is-filaments-open');
-    });
 
     function sliceSummary(result) {
         const s = result.stats;
@@ -114,7 +107,7 @@ when settings.SLICER_PROTOTYPE is on.
                 tabs: ['prepare', 'preview'], export: false, import: !model,
                 primitives: false, multiPlate: false, backendSettings: false,
             },
-            profiles: { printers: [A1('0.4'), A1('0.2')], defaultPrinter: A1('0.4') },
+            profiles: { printers: [A1], defaultPrinter: A1, lockPrinter: true },
             settings: { locked: { enable_support: '1' } },
             theme,
             onSliced: (result) => { summary.textContent = sliceSummary(result); },
