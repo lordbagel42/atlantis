@@ -1,0 +1,6 @@
+services:
+  web:
+    command: ../.venv/bin/python manage.py runserver 0.0.0.0:"$PORT"
+    cwd: atlantis
+    portal:
+      title: Atlantis

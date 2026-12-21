@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Prepares an Amp orb for Atlantis: Python 3.12 and Postgres 16 to match the
+# Dockerfile and docker-compose.yml, ffmpeg for the timelapse checks, a venv
+# with the app and dev requirements, a local .env, and a migrated database.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+app_dir="$repo_root/atlantis"
+venv="$repo_root/.venv"
+pg_version=16
+
+step() {
+	local name="$1"
+	shift
+	local start=$SECONDS
+	echo "==> $name"
+	"$@"
+	echo "<== $name ($((SECONDS - start))s)"
+}
+
+install_system_packages() {
+	local missing=()
+	command -v ffmpeg >/dev/null || missing+=(ffmpeg)
+	[ -e /usr/share/zoneinfo/America/New_York ] || missing+=(tzdata)
+	[ -x "/usr/lib/postgresql/$pg_version/bin/postgres" ] || missing+=("postgresql-$pg_version")
+	if [ ${#missing[@]} -eq 0 ]; then
+		echo "system packages present"
+		return
+	fi
+	# Debian ships a newer Postgres; production runs 16, so use the PGDG repo.
+	if [[ " ${missing[*]} " == *" postgresql-$pg_version "* ]] && [ ! -f /etc/apt/sources.list.d/pgdg.list ]; then
+		local codename
+		codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+		sudo install -d /usr/share/postgresql-common/pgdg
+		sudo curl -fsSL --compressed -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+			https://www.postgresql.org/media/keys/ACCC4CF8.asc
+		echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $codename-pgdg main" |
+			sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+	fi
+	sudo apt-get update -qq
+	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}"
+}
+
+configure_postgres() {
+	# Orb data is disposable, so trade durability for speed.
+	local conf="/etc/postgresql/$pg_version/main/conf.d/orb.conf"
+	# systemd owns the server, so it starts again in every restored orb.
+	sudo systemctl enable --now -q postgresql "postgresql@$pg_version-main"
+	if [ ! -f "$conf" ]; then
+		printf 'fsync = off\nsynchronous_commit = off\nfull_page_writes = off\n' | sudo tee "$conf" >/dev/null
+		sudo systemctl reload "postgresql@$pg_version-main"
+	fi
+	sudo -u postgres psql -qtAc "SELECT 1 FROM pg_roles WHERE rolname = 'atlantis'" | grep -q 1 ||
+		sudo -u postgres psql -qc "CREATE ROLE atlantis LOGIN SUPERUSER PASSWORD 'atlantis'"
+	sudo -u postgres psql -qtAc "SELECT 1 FROM pg_database WHERE datname = 'atlantis'" | grep -q 1 ||
+		sudo -u postgres createdb -O atlantis atlantis
+}
+
+install_python() {
+	[ -x "$venv/bin/python" ] || uv venv --quiet --python 3.12 "$venv"
+	uv pip install --quiet --python "$venv/bin/python" \
+		-r "$app_dir/requirements.txt" -r "$app_dir/requirements-dev.txt"
+	# Put the venv first on PATH for agent shells and services.
+	local line="export PATH=\"$venv/bin:\$PATH\"" file
+	for file in "$HOME/.bash_profile" "$HOME/.profile" "$HOME/.bashrc"; do
+		grep -Fqx "$line" "$file" 2>/dev/null || echo "$line" >>"$file"
+	done
+}
+
+write_env() {
+	# The app requires these. Real values set as Amp environment variables
+	# win, because load_dotenv does not override the process environment.
+	# Only missing keys are added, so local edits to .env are kept.
+	local env_file="$app_dir/.env" secret fernet line
+	touch "$env_file"
+	secret="$("$venv/bin/python" -c 'import secrets; print(secrets.token_urlsafe(50))')"
+	fernet="$("$venv/bin/python" -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+	while IFS= read -r line; do
+		grep -q "^${line%%=*}=" "$env_file" || echo "$line" >>"$env_file"
+	done <<EOF
+DEBUG=True
+ALLOW_JOURNALING=True
+ALLOWED_HOSTS=*
+SECRET_KEY=$secret
+ADDRESS_ENCRYPTION_KEY=$fernet
+POSTGRES_DB=atlantis
+POSTGRES_USER=atlantis
+POSTGRES_PASSWORD=atlantis
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+R2_ACCESS_KEY_ID=dev
+R2_ACCESS_KEY=dev
+R2_BUCKET_NAME=dev
+R2_ENDPOINT=http://localhost:9000
+SLACK_TOKEN=xoxb-dev
+HCA_CLIENT_ID=dev
+HCA_CLIENT_SECRET=dev
+HCA_CALLBACK_URI=http://localhost:8000/oauth/callback/
+DEFAULT_PFP=https://assets.hackclub.com/icon-rounded.png
+PRINTABLES_GRAPHQL_URL=https://api.printables.com/graphql/
+EOF
+}
+
+migrate() {
+	(cd "$app_dir" && "$venv/bin/python" manage.py migrate --noinput -v 0)
+}
+
+step "system packages" install_system_packages
+step "postgres" configure_postgres
+step "python" install_python
+step ".env" write_env
+step "migrate" migrate
