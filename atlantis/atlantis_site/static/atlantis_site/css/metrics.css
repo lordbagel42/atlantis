@@ -50,7 +50,7 @@
     border-bottom: 2px solid var(--mviz-border);
 }
 
-.stat-grid {
+.stat-grid:where(:not(.orca-slicer *)) {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
     gap: 12px;

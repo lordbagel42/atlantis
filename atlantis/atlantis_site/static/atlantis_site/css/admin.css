@@ -489,15 +489,17 @@
 
 /* ---------- fields ---------- */
 
-.root-page input[type="text"],
-.root-page input[type="search"],
-.root-page input[type="number"],
-.root-page input[type="email"],
-.root-page input[type="url"],
-.root-page input[type="password"],
-.root-page input:not([type]),
-.root-page select,
-.root-page textarea {
+/* These stop at the embedded slicer (.orca-slicer), which brings its own form
+   styles; :where() keeps their specificity as it was. */
+.root-page input[type="text"]:where(:not(.orca-slicer *)),
+.root-page input[type="search"]:where(:not(.orca-slicer *)),
+.root-page input[type="number"]:where(:not(.orca-slicer *)),
+.root-page input[type="email"]:where(:not(.orca-slicer *)),
+.root-page input[type="url"]:where(:not(.orca-slicer *)),
+.root-page input[type="password"]:where(:not(.orca-slicer *)),
+.root-page input:not([type]):where(:not(.orca-slicer *)),
+.root-page select:where(:not(.orca-slicer *)),
+.root-page textarea:where(:not(.orca-slicer *)) {
     font: inherit;
     font-size: 14px;
     padding: 8px 10px;
@@ -527,8 +529,8 @@
     outline-offset: 2px;
 }
 
-.root-page input[type="checkbox"],
-.root-page input[type="radio"] {
+.root-page input[type="checkbox"]:where(:not(.orca-slicer *)),
+.root-page input[type="radio"]:where(:not(.orca-slicer *)) {
     accent-color: var(--oc-tide);
     width: 15px;
     height: 15px;
@@ -549,7 +551,7 @@
     font-weight: 600;
 }
 
-.root-page label {
+.root-page label:where(:not(.orca-slicer *)) {
     font-size: 14px;
     color: var(--oc-ink);
 }
