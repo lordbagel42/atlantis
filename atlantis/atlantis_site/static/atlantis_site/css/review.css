@@ -3892,6 +3892,26 @@ html.rv-fusion-locked { overflow: hidden; }
 .root-page .rv-slicer .move-scrubber { bottom: 12px; }
 .root-page .rv-slicer:has(.move-scrubber) .camera-hud { bottom: 64px !important; }
 
+/* Notices go in the bottom right corner; in Preview, above the move scrubber
+   and level with its end, clear of the layer slider. Below this width the
+   library keeps panels along the bottom, so its own place stands. */
+@container (min-width: 769px) {
+    .root-page .rv-slicer .toast {
+        top: auto;
+        right: 12px;
+        bottom: 12px;
+        left: auto;
+        max-width: calc(100% - 340px);
+    }
+
+    .root-page .rv-slicer .toast.toast-preview {
+        top: auto;
+        right: 54px;
+        bottom: 64px;
+        left: auto;
+    }
+}
+
 /* Preview's panel keeps the colour scheme and the line-type breakdown, where
    supports and floating regions show. The card's summary has the rest. */
 .root-page .rv-slicer .preview-hud-body > .stat-grid,
