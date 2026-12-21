@@ -3713,3 +3713,11 @@ html.rv-fusion-locked { overflow: hidden; }
     text-decoration: underline;
     cursor: pointer;
 }
+
+/* The hosted slicer (_rv_slicer.html). orca-slicer.js fills its container,
+   so the container sets the height: tall enough for the sidebar's settings,
+   short enough to leave the evidence column scrollable past it. */
+.root-page .rv-slicer {
+    height: 640px;
+    border-top: 1px solid var(--oc-line);
+}

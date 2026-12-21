@@ -125,6 +125,13 @@ LOOKOUT_APP_NAME = os.environ.get("LOOKOUT_APP_NAME", "Atlantis")
 # off retires the old recorder without stranding anything recorded on it.
 LOOKOUT_ALLOW_NEW = os.environ.get("LOOKOUT_ALLOW_NEW", "True") == "True"
 
+# The hosted slicer on the T1 review page (Orca Cloud, orca.hackclub.dev).
+# The page talks to it through root/orca/, which adds the key, so the key never
+# reaches a browser. Off until it has been tried on real ships.
+SLICER_PROTOTYPE = os.environ.get("SLICER_PROTOTYPE", "False") == "True"
+ORCA_API_URL = os.environ.get("ORCA_API_URL", "https://orca.hackclub.dev")
+ORCA_API_KEY = os.environ.get("ORCA_API_KEY", "")
+
 # The eight challenge weeks. Everything about when a week starts and ends is
 # derived from these three, so moving the program is a config change and not a
 # code one — see weeks.py, which is the only thing that reads them.
