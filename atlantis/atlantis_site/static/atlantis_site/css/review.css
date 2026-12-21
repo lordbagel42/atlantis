@@ -3737,6 +3737,12 @@ html.rv-fusion-locked { overflow: hidden; }
     bottom: 12px;
 }
 
+/* The camera buttons sit above it whenever it shows. The library lifts them
+   only once the G-code has parsed, and not far enough to clear its own bar. */
+.root-page .rv-slicer:has(.move-scrubber) .camera-hud {
+    bottom: 64px !important;
+}
+
 /* The filament section folds to its header until the header is clicked
    (_rv_slicer.html toggles is-filaments-open). */
 .root-page .rv-slicer .sidebar-section:has(.filament-list) > .section-header {
