@@ -85,6 +85,7 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
     let ready = null;
     let workspace = null;   // the slicer's own state and actions, as of its last render
     let sliced = false;
+    let failedJob = null;   // the last failed slice deleted from the API
     let opening = Boolean(model);   // the journal model, until it is on the plate
 
     function toast(text, tone) {
@@ -108,7 +109,30 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
         level.className = `rv-level rv-level-${tone}`;
     }
 
+    // The Orca API keeps a finished slice for a day and allows 16 per key,
+    // which every reviewer shares, so each one is deleted once this page has
+    // it. A tab closed mid-slice leaves its own behind; the next slicer to
+    // open clears any that finished long enough ago to have been read.
+    const LEFT_BEHIND_SECONDS = 600;
+
+    function orca(path, method = 'GET') {
+        return fetch(host.dataset.api + path, { method, headers: { 'X-CSRFToken': host.dataset.csrf } });
+    }
+
+    function discard(job) {
+        orca(`v1/jobs/${job.id}`, 'DELETE').catch(() => {});
+    }
+
+    async function discardLeftBehind() {
+        const response = await orca('v1/jobs');
+        if (!response.ok) return;
+        const { jobs } = await response.json();
+        const before = Date.now() / 1000 - LEFT_BEHIND_SECONDS;
+        jobs.filter((job) => job.finished_at < before).forEach(discard);
+    }
+
     function showResult(result) {
+        discard(result.job);
         const s = result.stats;
         const over = s.sizeMm.some((mm) => mm > LIMIT_MM);
         const warnings = result.warnings.length;
@@ -134,6 +158,11 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
         if (!workspace.sidebarOpen) {
             showSettings(false);
             workspace.setSidebarOpen(true);
+        }
+        const job = workspace.currentJob;
+        if (job?.status === 'failed' && job.id !== failedJob) {
+            failedJob = job.id;
+            discard(job);
         }
         const bare = !opening && !workspace.activePlate.objects.length;
         if (bare && empty.hidden) {
@@ -225,6 +254,7 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
             // error here usually means something can't be printed.
             onError: (message) => { sliced = false; status(message, 'Problem', 'fail'); },
         });
+        discardLeftBehind().catch(() => {});
         await slicer.importFiles([]);   // resolves once the slicer has rendered
         for (const control of card.querySelectorAll('[data-slicer-topbar="left"]')) host.querySelector('.topbar-left').append(control);
         host.querySelector('.topbar-right').prepend(supportsSwitch);
