@@ -381,6 +381,19 @@ def printables_listing(ship):
         "files": printables_file_tree(printables_files(model)),
     }
 
+SLICER_MODEL_TYPES = (".stl", ".obj", ".3mf")
+
+def slicer_model(journals):
+    """The journal model the slicer opens: the newest one stored here in a
+    format it reads. Only stored files, since the slicer fetches the model
+    from the page and another site's file would need CORS. None when there is
+    none, and the reviewer loads one themselves."""
+    for journal in journals:
+        key = journal.model_url
+        if key and not key.startswith(("http://", "https://")) and key.lower().endswith(SLICER_MODEL_TYPES):
+            return {"url": journal.model_display_url, "name": key.rsplit("/", 1)[-1]}
+    return None
+
 def can_roll_back(user):
     return any(user.has_perm(perm) for perm in ROLLBACK_PERMS)
 
@@ -450,6 +463,8 @@ def review_project(request, ship_id):
         "journal_stats": journal_stats(journals),
         "preflight": preflight_checks(ship, subject, owner, has_make=hasMake),
         "t1_checklist": T1_CHECKLIST,
+        "slicer_prototype": settings.SLICER_PROTOTYPE,
+        "slicer_model": slicer_model(journals) if settings.SLICER_PROTOTYPE else None,
         # A T1 reviewer can't lock; one who also reviews at T2 can, from here.
         "can_lock": has_any_perm(request.user, LOCK_PERMS),
         "can_flag": has_any_perm(request.user, FLAG_PERMS),

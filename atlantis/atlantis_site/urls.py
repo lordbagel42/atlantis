@@ -70,6 +70,7 @@ urlpatterns = [
     path("root/review/next", review_next, name="review_next"),
     path("root/review/<int:ship_id>", review_project, name="review_project"),
     path("root/review/<int:ship_id>/decision", t1_decision, name="t1_decision"),
+    re_path(r"^root/orca/(?P<path>.*)$", orca_forward, name="orca_forward"),
     path("root/review/t1/<int:t1_id>/rollback", t1_rollback, name="t1_rollback"),
     path("root/review/<slug:tier>/<int:review_id>/slack", review_checkpoint_post, name="review_checkpoint_post"),
     path("root/review/audit/", review_audit, name="review_audit"),

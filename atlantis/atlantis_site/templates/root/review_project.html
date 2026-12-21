@@ -33,6 +33,9 @@
 
 {% block evidence %}
     {% include "root/_rv_overview.html" with show_lock=can_lock %}
+    {% if slicer_prototype %}
+        {% include "root/_rv_slicer.html" %}
+    {% endif %}
     {% include "root/_rv_checks.html" %}
     {% include "root/_rv_history.html" %}
     {% include "root/_rv_journals.html" with journal_empty="No journal entries. How did this happen?" %}
