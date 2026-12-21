@@ -3714,139 +3714,135 @@ html.rv-fusion-locked { overflow: hidden; }
     cursor: pointer;
 }
 
-/* The hosted slicer (_rv_slicer.html). orca-slicer.js fills its container,
-   so the container sets the height: tall enough for the sidebar's settings,
-   short enough to leave the evidence column scrollable past it. */
+/* ============================================================
+   The hosted slicer (_rv_slicer.html)
+
+   orca-slicer.js brings its own look; this brings it in line with the page:
+   the page's typeface, one height for every control in its top bar, and none
+   of the parts a reviewer has no use for. Its colours come from the theme in
+   the template.
+   ============================================================ */
+
 .root-page .rv-slicer {
-    height: 600px;
+    position: relative;
+    height: 640px;
     border-top: 1px solid var(--oc-line);
+    --orca-font-sans: "Prompt", system-ui, sans-serif;
+    --orca-font-mono: "Prompt", system-ui, sans-serif;
 }
 
-/* What a reviewer has no use for: the brand mark, the plate bar (bed and
-   mesh again), and the printer and filament sections, since both are fixed
-   to the reviewers' A1 setup. */
+.root-page .rv-card-slicer[open] > summary { margin-bottom: 0; }
+
+.root-page .rv-slicer-host { height: 100%; }
+
+.root-page .rv-slicer .mono { font-variant-numeric: tabular-nums; }
+
+.root-page .rv-slicer-loading {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    margin: 0;
+    font-size: 13px;
+    color: var(--oc-ink-3);
+}
+
+.root-page .rv-card-slicer .rv-card-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.root-page .rv-card-slicer .rv-card-summary [data-slicer-summary] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.root-page .rv-card-slicer .rv-level { flex-shrink: 0; }
+.root-page .rv-card-slicer .rv-level[hidden] { display: none; }
+
+/* Not for reviewers: the brand, the engine's version, the plate bar,
+   3D-mouse setup, and the printer and filament sections, both fixed to the
+   reviewers' A1. Nor are the searches and scopes for hundreds of settings,
+   when only a handful are listed. */
 .root-page .rv-slicer .brand-mark,
+.root-page .rv-slicer .status-pill,
+.root-page .rv-slicer .topbar-help-btn,
 .root-page .rv-slicer .plate-bar,
-.root-page .rv-slicer .left-sidebar > .sidebar-section:has(.profile-trigger, .filament-list) {
+.root-page .rv-slicer .left-sidebar > .sidebar-section:has(.profile-trigger, .filament-list),
+.root-page .rv-slicer .left-sidebar > .sidebar-section .icon-btn,
+.root-page .rv-slicer .left-sidebar .segmented,
+.root-page .rv-slicer .process-sticky-bar {
     display: none;
 }
 
-/* Preview's move scrubber sits clear of the plate bar; with that gone it
-   drops to the bottom, under the camera buttons. */
-.root-page .rv-slicer .move-scrubber {
-    bottom: 12px;
-}
-
-/* The camera buttons sit above it whenever it shows. The library lifts them
-   only once the G-code has parsed, and not far enough to clear its own bar. */
-.root-page .rv-slicer:has(.move-scrubber) .camera-hud {
-    bottom: 64px !important;
-}
-
-/* Preview's panel keeps the colour scheme and the line-type breakdown, which
-   is where floating regions and supports show. The card summary already
-   gives time and filament, and the view toggles and G-code tools are not
-   part of a review. */
-.root-page .rv-slicer .preview-hud-body > .stat-grid,
-.root-page .rv-slicer .preview-hud-body > div:has(> label),
-.root-page .rv-slicer .preview-hud-body > div:last-child:has(> .btn) {
+.root-page .rv-slicer .camera-hud > :has(> .spacemouse-btn) {
     display: none !important; /* the library sets display inline */
 }
 
-.root-page .rv-slicer .preview-hud-body > div:first-child > span {
-    white-space: nowrap;
+/* ---------- top bar: files on the left, views in the middle, slicing right */
+
+.root-page .rv-slicer .topbar {
+    height: 54px;
+    padding: 0 10px;
 }
 
-.root-page .rv-slicer .preview-hud-body > div:first-child {
-    gap: 10px;
+.root-page .rv-slicer .topbar-left,
+.root-page .rv-slicer .topbar-right {
+    flex: 1 1 0;
+    gap: 8px;
 }
 
-.root-page .rv-slicer .preview-hud-body > div:first-child > select {
-    flex: 1;
-    min-width: 0;
-    width: auto !important;
+.root-page .rv-slicer .topbar-right { justify-content: flex-end; }
+
+.root-page .rv-slicer .topbar .btn,
+.root-page .rv-slicer .topbar-left > .icon-btn {
+    width: auto;
+    height: 34px !important; /* the library sets Slice's height inline */
+    padding: 0 12px !important;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
 }
 
+.root-page .rv-slicer .topbar .btn-primary { font-weight: 600; }
 
-/* The bar above the slicer: adding the listing's files, and supports. */
-.root-page .rv-slicer-bar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border-top: 1px solid var(--oc-line);
-    background: var(--oc-surface);
+.root-page .rv-slicer .topbar-left > .icon-btn {
+    border: 1px solid var(--oc-line-2);
+    background: var(--oc-surface-2);
+    color: var(--oc-ink);
 }
 
-.root-page .rv-slicer-add {
-    padding: 8px 14px;
-    font-size: 13.5px;
+.root-page .rv-slicer .topbar-left > .icon-btn::after { content: "Settings"; }
+
+.root-page .rv-slicer .orca-slicer:has(.left-sidebar) .topbar-left > .icon-btn {
+    border-color: var(--oc-tide);
+    background: var(--oc-tide-soft);
+    color: var(--oc-tide);
 }
 
-.root-page .rv-slicer-add svg,
-.root-page .rv-slicer-drop svg {
+.root-page .rv-slicer .workspace-tabs { height: 34px; padding: 2px; }
+
+.root-page .rv-slicer .workspace-tab {
+    height: 28px;
+    font-size: 13px;
+}
+
+.root-page .rv-slicer [data-slicer-topbar] svg {
+    width: 14px;
+    height: 14px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
     stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
-.root-page .rv-slicer-add svg { width: 14px; height: 14px; }
-
-.root-page .rv-slicer-hint {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--oc-ink-3);
-}
-
-.root-page .rv-slicer-hint a {
-    margin-left: 6px;
-    color: var(--oc-tide);
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.root-page .rv-slicer-hint a:hover { text-decoration: underline; }
-
-.root-page .rv-slicer-supports {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-    padding: 8px 16px 8px 10px;
-    border: 1px solid var(--oc-line-2);
-    border-radius: 999px;
-    background: var(--oc-surface-2);
-    color: var(--oc-ink-2);
-    font: inherit;
-    font-size: 13.5px;
-    cursor: pointer;
-    transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
-}
-
-.root-page .rv-slicer-supports strong { color: var(--oc-ink); }
-
-.root-page .rv-slicer-supports:hover { border-color: var(--oc-tide); }
-
-.root-page .rv-slicer-supports:focus-visible {
-    outline: 2px solid var(--oc-tide);
-    outline-offset: 2px;
-}
-
-.root-page .rv-slicer-supports[aria-checked="true"] {
-    border-color: #1f5a49;
-    background: var(--oc-good-soft);
-}
-
-.root-page .rv-slicer-supports[aria-checked="true"] strong { color: var(--oc-good); }
+.root-page .rv-slicer .rv-slicer-listing { color: var(--oc-tide); }
 
 .root-page .rv-slicer-switch {
     position: relative;
-    width: 34px;
-    height: 20px;
+    width: 32px;
+    height: 18px;
     border-radius: 999px;
     background: var(--oc-line-2);
     transition: background 140ms ease;
@@ -3857,15 +3853,122 @@ html.rv-fusion-locked { overflow: hidden; }
     position: absolute;
     top: 3px;
     left: 3px;
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     background: #fff;
     transition: transform 140ms ease;
 }
 
-.root-page .rv-slicer-supports[aria-checked="true"] .rv-slicer-switch { background: var(--oc-good); }
-.root-page .rv-slicer-supports[aria-checked="true"] .rv-slicer-switch::after { transform: translateX(14px); }
+.root-page [aria-checked="true"] > .rv-slicer-switch { background: var(--oc-btn-2); }
+.root-page [aria-checked="true"] > .rv-slicer-switch::after { transform: translateX(14px); }
+
+/* ---------- over the plate ---------- */
+
+/* Arrange is the one tool everybody needs, so it says its name. */
+.root-page .rv-slicer .prepare-toolbar button[aria-label^="Auto-Arrange"] {
+    width: auto;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 12.5px;
+}
+
+.root-page .rv-slicer .prepare-toolbar button[aria-label^="Auto-Arrange"]::after { content: "Arrange"; }
+
+.root-page .rv-slicer .tool-inspector { max-height: calc(100% - 70px); }
+
+/* A selected model's panel: its size, which the 256 mm limit is about, and
+   its rotation. Dragging and Arrange place it, and a reviewer has no reason
+   to scale it. */
+.root-page .rv-slicer .tool-inspector-body > .stat-grid { grid-template-columns: 1fr; }
+.root-page .rv-slicer .tool-inspector-body > .stat-grid > .stat-cell:nth-child(2),
+.root-page .rv-slicer .tool-inspector-body > .stat-grid + .setting-group,
+.root-page .rv-slicer .tool-inspector-body > .stat-grid + .setting-group + .setting-group + .setting-group {
+    display: none;
+}
+
+/* With the plate bar gone the move scrubber drops to the bottom, and the
+   camera buttons sit clear above it (the library sets their place inline). */
+.root-page .rv-slicer .move-scrubber { bottom: 12px; }
+.root-page .rv-slicer:has(.move-scrubber) .camera-hud { bottom: 64px !important; }
+
+/* Preview's panel keeps the colour scheme and the line-type breakdown, where
+   supports and floating regions show. The card's summary has the rest. */
+.root-page .rv-slicer .preview-hud-body > .stat-grid,
+.root-page .rv-slicer .preview-hud-body > div:has(> label),
+.root-page .rv-slicer .preview-hud-body > div:last-child:has(> .btn) {
+    display: none !important; /* the library sets display inline */
+}
+
+.root-page .rv-slicer .preview-hud-body > div:first-child { gap: 10px; }
+.root-page .rv-slicer .preview-hud-body > div:first-child > span { white-space: nowrap; }
+
+.root-page .rv-slicer .preview-hud-body > div:first-child > select {
+    flex: 1;
+    min-width: 0;
+    width: auto !important;
+}
+
+/* ---------- an empty plate ---------- */
+
+.root-page .rv-slicer-empty {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: min(400px, calc(100% - 32px));
+    padding: 28px 24px;
+    border: 1px dashed var(--oc-line-2);
+    border-radius: var(--oc-radius);
+    background: var(--oc-surface);
+    transform: translate(-50%, -50%);
+    font-size: 12.5px;
+    text-align: center;
+    color: var(--oc-ink-3);
+}
+
+.root-page .rv-slicer-empty[hidden] { display: none; }
+
+.root-page .rv-slicer-empty strong {
+    font-size: 15px;
+    color: var(--oc-ink);
+}
+
+.root-page .rv-slicer-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+/* ---------- narrow: the bar wraps rather than squeezing ---------- */
+
+@container (max-width: 860px) {
+    .root-page .rv-slicer .rv-slicer-listing { display: none; }
+    .root-page .rv-slicer .topbar-left > .icon-btn::after { content: none; }
+}
+
+@container (max-width: 680px) {
+    .root-page .rv-slicer .topbar {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 8px;
+        gap: 8px;
+    }
+
+    .root-page .rv-slicer .workspace-tabs {
+        order: 3;
+        flex: 1 0 100%;
+        justify-content: center;
+    }
+
+    .root-page .rv-slicer .workspace-tab { flex: 1; justify-content: center; }
+}
 
 /* Shown over the whole page while files are dragged over it. It takes no
    pointer events, so the drag keeps reporting where it really is. */
@@ -3899,6 +4002,11 @@ html.rv-fusion-locked { overflow: hidden; }
 }
 
 .root-page .rv-slicer-drop-box svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     width: 40px;
     height: 40px;
     margin-bottom: 6px;
@@ -3908,9 +4016,4 @@ html.rv-fusion-locked { overflow: hidden; }
 .root-page .rv-slicer-drop-box strong {
     font-size: 18px;
     color: var(--oc-ink);
-}
-
-@media (max-width: 900px) {
-    .root-page .rv-slicer-bar { flex-wrap: wrap; }
-    .root-page .rv-slicer-hint { flex-basis: 100%; order: 3; }
 }

@@ -3,47 +3,58 @@ The hosted slicer (Orca Cloud, through orca-slicer.js). It opens the ship's
 newest journal model (review.slicer_model), and the reviewer slices it to
 answer the two checklist items that need a slicer. It is set up the way
 #atlantis-reviewers asks everyone to slice: a Bambu Lab A1 with a 0.4 mm
-nozzle, supports on, and everything inside 256 mm. The printer and filament
-are fixed, so their sidebar sections are hidden (see .rv-slicer in
-review.css); supports have their own switch in the bar above it. Atlantis
-can't fetch a listing's files itself, so the reviewer downloads them and adds
-them: with the button, or by dropping them anywhere on the page. A
+nozzle, supports on, and everything inside 256 mm. Printer and filament are
+fixed, so their sections are hidden (.rv-slicer in review.css), and the few
+settings left start behind the Settings button.
+
+Atlantis can't fetch a listing's files itself, so the reviewer downloads them
+and adds them with the button or by dropping them anywhere on the page. A
 Printables .zip is unpacked here, and every import is arranged on the plate.
-Requests go to
-root/orca/, which adds the API key (views/admin/orca.py). Like the CAD cards,
-the slicer is only fetched once the card is open and on screen. Shown only
-when settings.SLICER_PROTOTYPE is on.
+The page's own controls (Add files, Supports) are moved into the slicer's top
+bar once it is up, so there is one bar and not two.
+
+Requests go to root/orca/, which adds the API key (views/admin/orca.py). Like
+the CAD cards, the slicer is only fetched once the card is open and on
+screen. Shown only when settings.SLICER_PROTOTYPE is on.
 {% endcomment %}
 {% load static %}
 <link rel="stylesheet" href="{% static 'atlantis_site/orca-slicer.css' %}">
 <details class="rv-card rv-card-slicer" data-card="slicer" open>
     <summary>
         <span class="rv-card-title">Slicer</span>
-        <span class="rv-card-summary" data-slicer-summary>
-            {% if slicer_model %}{{ slicer_model.name }} &middot; loads when shown{% else %}No model yet. Add the listing&rsquo;s files.{% endif %}
+        <span class="rv-card-summary">
+            <span class="rv-level" data-slicer-level hidden></span>
+            <span data-slicer-summary>{% if slicer_model %}{{ slicer_model.name }}{% else %}No model yet{% endif %}</span>
         </span>
         <span class="rv-card-key"></span>
     </summary>
-    <div class="rv-slicer-bar">
-        <button type="button" class="rv-btn rv-btn-primary rv-slicer-add" data-slicer-add>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
-            Add model files
-        </button>
-        <p class="rv-slicer-hint">
-            or drop STL, 3MF, OBJ or a .zip anywhere on this page.
-            {% if ship.project.printablesUrl %}<a href="{{ ship.project.printablesUrl }}/files" target="_blank" rel="noreferrer noopener">Open the listing's files&nbsp;&#8599;</a>{% endif %}
-        </p>
+    <div class="rv-slicer">
+        <div class="rv-slicer-host" data-slicer-host
+             data-src="{% static 'atlantis_site/orca-slicer.js' %}"
+             data-api="{% url 'orca_forward' '' %}"
+             data-zip-src="{% static 'atlantis_site/fusion_format.js' %}"
+             data-csrf="{{ csrf_token }}">
+            <p class="rv-slicer-loading" data-slicer-loading>Loading the slicer&hellip;</p>
+        </div>
+        <div class="rv-slicer-empty" data-slicer-empty hidden>
+            <strong>Drop the listing's files here</strong>
+            <span>STL, 3MF, OBJ or .zip, anywhere on this page.</span>
+            <span class="rv-slicer-empty-actions">
+                <button type="button" class="rv-btn rv-btn-primary" data-slicer-add>Choose files</button>
+                {% if ship.project.printablesUrl %}<a class="rv-btn" href="{{ ship.project.printablesUrl }}/files" target="_blank" rel="noreferrer noopener">Open the listing's files &#8599;</a>{% endif %}
+            </span>
+        </div>
         <input type="file" multiple accept=".stl,.3mf,.obj,.zip" hidden data-slicer-file>
-        <button type="button" class="rv-slicer-supports" role="switch" aria-checked="true" data-slicer-supports>
-            <span class="rv-slicer-switch" aria-hidden="true"></span>
-            <span>Supports <strong data-slicer-supports-state>On</strong></span>
-        </button>
+        <div hidden>
+            <button type="button" class="btn" data-slicer-add data-slicer-topbar="left" title="Add STL, 3MF, OBJ or .zip files, or drop them anywhere on the page">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add files
+            </button>
+            {% if ship.project.printablesUrl %}<a class="btn rv-slicer-listing" data-slicer-topbar="left" href="{{ ship.project.printablesUrl }}/files" target="_blank" rel="noreferrer noopener" title="Open the listing's files on Printables">Listing files &#8599;</a>{% endif %}
+            <button type="button" class="btn rv-slicer-supports" role="switch" aria-checked="true" data-slicer-supports data-slicer-topbar="right">
+                Supports<span class="rv-slicer-switch" aria-hidden="true"></span>
+            </button>
+        </div>
     </div>
-    <div class="rv-slicer" data-slicer-host
-         data-src="{% static 'atlantis_site/orca-slicer.js' %}"
-         data-api="{% url 'orca_forward' '' %}"
-         data-zip-src="{% static 'atlantis_site/fusion_format.js' %}"
-         data-csrf="{{ csrf_token }}"></div>
 </details>
 <div class="rv-slicer-drop" data-slicer-drop hidden>
     <div class="rv-slicer-drop-box">
@@ -57,6 +68,8 @@ when settings.SLICER_PROTOTYPE is on.
     const host = document.querySelector('[data-slicer-host]');
     const card = host.closest('details');
     const summary = card.querySelector('[data-slicer-summary]');
+    const level = card.querySelector('[data-slicer-level]');
+    const empty = card.querySelector('[data-slicer-empty]');
     const model = JSON.parse(document.getElementById('rv-slicer-model').textContent);
 
     const A1 = { vendor: 'BBL', name: 'Bambu Lab A1 0.4 nozzle' };
@@ -67,25 +80,64 @@ when settings.SLICER_PROTOTYPE is on.
     const supportsSwitch = card.querySelector('[data-slicer-supports]');
     let supports = true;
     let ready = null;
+    let workspace = null;   // the slicer's own state and actions, as of its last render
+    let sliced = false;
+    let opening = Boolean(model);   // the journal model, until it is on the plate
 
     function toast(text, tone) {
         if (window.Atlantis && window.Atlantis.toast) window.Atlantis.toast(text, tone);
     }
 
+    // The settings worth changing in a review; the rest stay at the A1's
+    // standard profile, so every reviewer slices alike.
+    const VISIBLE = [
+        'layer_height', 'wall_loops', 'sparse_infill_density',
+        'support_type', 'support_threshold_angle', 'support_on_build_plate_only', 'brim_type',
+    ];
     const locked = () => ({ enable_support: supports ? '1' : '0' });
 
-    function sliceSummary(result) {
+    // The card's one-line status, with the verdict as the same kind of label
+    // the preflight card uses.
+    function status(text, verdict, tone) {
+        summary.textContent = text;
+        level.hidden = !verdict;
+        level.textContent = verdict || '';
+        level.className = `rv-level rv-level-${tone}`;
+    }
+
+    function showResult(result) {
         const s = result.stats;
-        const size = s.sizeMm.map((mm) => Math.round(mm)).join(' \u00d7 ');
-        const fits = s.sizeMm.every((mm) => mm <= LIMIT_MM);
+        const over = s.sizeMm.some((mm) => mm > LIMIT_MM);
         const warnings = result.warnings.length;
-        return [
-            `${size} mm, ${fits ? 'fits' : 'over'} ${LIMIT_MM} mm`,
-            warnings ? `${warnings} warning${warnings === 1 ? '' : 's'} to check` : 'no warnings',
-            `supports ${supports ? 'on' : 'off'}`,
-            s.printTimeLabel,
-            `${s.filamentGrams.toFixed(1)} g`,
-        ].join(' \u00b7 ');
+        sliced = true;
+        status(
+            [
+                `${s.sizeMm.map((mm) => Math.round(mm)).join(' \u00d7 ')} mm`,
+                `supports ${supports ? 'on' : 'off'}`,
+                s.printTimeLabel,
+                `${s.filamentGrams.toFixed(1)} g`,
+            ].join(' \u00b7 '),
+            over ? `Over ${LIMIT_MM} mm` : warnings ? `${warnings} warning${warnings === 1 ? '' : 's'}` : `Fits ${LIMIT_MM} mm`,
+            over ? 'fail' : warnings ? 'warn' : 'pass',
+        );
+    }
+
+    const BARE = 'No model on the plate';
+
+    // Runs after each of the slicer's renders.
+    function follow() {
+        const bare = !opening && !workspace.activePlate.objects.length;
+        if (bare && empty.hidden) {
+            sliced = false;
+            status(BARE);
+        } else if (!bare && summary.textContent === BARE) {
+            status('Not sliced yet');   // an undone delete
+        }
+        empty.hidden = !bare;
+        if (sliced && workspace.sliceStale && !workspace.slicing) {
+            sliced = false;
+            status('Changed since the last slice', 'Slice again', 'warn');
+        }
     }
 
     // The reviewer pages' colours ("dark oceanic"), from orca-cloud's
@@ -130,14 +182,14 @@ when settings.SLICER_PROTOTYPE is on.
     function start() {
         if (!ready && card.open) ready = mount().catch(() => {
             ready = null;
-            summary.textContent = "Couldn't load the slicer. Reopen this panel to try again.";
+            const loading = card.querySelector('[data-slicer-loading]');
+            if (loading) loading.textContent = "Couldn't load the slicer. Reopen this panel to try again.";
             return null;
         });
         return ready;
     }
 
     async function mount() {
-        summary.textContent = 'Loading the slicer\u2026';
         const { mountOrcaSlicer } = await import(host.dataset.src);
         const slicer = mountOrcaSlicer(host, {
             api: { baseUrl: host.dataset.api.replace(/\/$/, ''), headers: () => ({ 'X-CSRFToken': host.dataset.csrf }) },
@@ -147,24 +199,34 @@ when settings.SLICER_PROTOTYPE is on.
             features: {
                 tabs: ['prepare', 'preview'], export: false, import: false,
                 primitives: false, multiPlate: false, backendSettings: false,
+                // What checking a print takes. Editing the model (cutting,
+                // scaling, painting, text) isn't the reviewer's to do.
+                tools: ['arrange', 'orient', 'move', 'rotate', 'lay_on_face', 'measure', 'overhangs'],
             },
             profiles: { printers: [A1], defaultPrinter: A1, lockPrinter: true },
-            settings: { locked: locked() },
+            settings: { visible: VISIBLE, advanced: false, locked: locked() },
             theme,
-            onSliced: (result) => { summary.textContent = sliceSummary(result); },
+            topBarActions: (ws) => {
+                workspace = ws;
+                queueMicrotask(follow);
+                return null;
+            },
+            onSliced: showResult,
             // OrcaSlicer refuses to slice a model with a floating part, so an
             // error here usually means something can't be printed.
-            onError: (message) => { summary.textContent = `Didn't slice: ${message}`; },
+            onError: (message) => { sliced = false; status(message, 'Problem', 'fail'); },
         });
-        if (!model) {
-            summary.textContent = 'No model yet. Add the listing\u2019s files.';
-            return slicer;
+        await slicer.importFiles([]);   // resolves once the slicer has rendered
+        workspace.setSidebarOpen(false);
+        for (const control of card.querySelectorAll('[data-slicer-topbar="left"]')) host.querySelector('.topbar-left').append(control);
+        host.querySelector('.topbar-right').prepend(supportsSwitch);
+        if (model) {
+            const opened = (text) => { opening = false; follow(); status(text); };
+            slicer.importUrl(model.url, model.name).then(
+                () => requestAnimationFrame(() => opened(`${model.name} \u00b7 not sliced yet`)),
+                () => opened(`Couldn't open ${model.name}. Add the listing\u2019s files.`),
+            );
         }
-        summary.textContent = `${model.name} \u00b7 opening`;
-        slicer.importUrl(model.url, model.name).then(
-            () => { summary.textContent = `${model.name} \u00b7 not sliced yet`; },
-            () => { summary.textContent = `Couldn't open ${model.name}. Add the listing\u2019s files.`; },
-        );
         return slicer;
     }
 
@@ -173,9 +235,8 @@ when settings.SLICER_PROTOTYPE is on.
     supportsSwitch.addEventListener('click', async () => {
         supports = !supports;
         supportsSwitch.setAttribute('aria-checked', String(supports));
-        card.querySelector('[data-slicer-supports-state]').textContent = supports ? 'On' : 'Off';
         const slicer = ready && await ready;
-        if (slicer) slicer.update({ settings: { locked: locked() } });
+        if (slicer) slicer.update({ settings: { visible: VISIBLE, advanced: false, locked: locked() } });
     });
 
     /* ---------- adding files ---------- */
@@ -216,15 +277,17 @@ when settings.SLICER_PROTOTYPE is on.
         card.scrollIntoView({ block: 'start', behavior: 'smooth' });
         const slicer = await start();
         if (!slicer) return;
-        summary.textContent = `Adding ${keep.length} file${keep.length === 1 ? '' : 's'}\u2026`;
+        const count = `${keep.length} file${keep.length === 1 ? '' : 's'}`;
+        status(`Adding ${count}\u2026`);
+        sliced = false;
         await slicer.importFiles(keep);
-        summary.textContent = `${keep.length} file${keep.length === 1 ? '' : 's'} added \u00b7 not sliced yet`;
-        // Imports land in the middle of the plate, on top of each other, so
-        // lay them out with the slicer's own Arrange.
-        requestAnimationFrame(() => host.querySelector('.prepare-toolbar button[aria-label^="Auto-Arrange"], .prepare-toolbar button[title^="Auto-Arrange"]')?.click());
+        status(`${count} added \u00b7 not sliced yet`);
+        // Imports land in the middle of the plate, on top of each other. A
+        // frame later the workspace has them, and can lay them out.
+        requestAnimationFrame(() => workspace.arrangeActivePlate());
     }
 
-    card.querySelector('[data-slicer-add]').addEventListener('click', () => fileInput.click());
+    card.querySelectorAll('[data-slicer-add]').forEach((button) => button.addEventListener('click', () => fileInput.click()));
     fileInput.addEventListener('change', () => {
         addFiles(fileInput.files);
         fileInput.value = '';
