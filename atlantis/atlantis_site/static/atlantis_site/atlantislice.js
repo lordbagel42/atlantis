@@ -61,46 +61,40 @@ function offerFiles() {
   const SLICE = '<svg viewBox="0 0 16 16"><path d="M8 2.5 14 5.5 8 8.5 2 5.5ZM2 8.2l6 3 6-3M2 10.8l6 3 6-3"/></svg>';
   const ADD = '<svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>';
   const REMOVE = '<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
+  const ICON = "flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round;";
+  // The cart takes its colors from Printables, whose variables change with its theme.
   const STYLE = `
     :host { all: initial; }
     * { box-sizing: border-box; }
-    button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; background: #1f74be; color: #fff; font: 600 14px/1 system-ui, sans-serif; cursor: pointer; transition: background 120ms ease; }
-    button:hover { background: #2a86d4; }
-    button:focus-visible { outline: 2px solid #4aa3e8; outline-offset: 2px; }
-    button:disabled { background: #2c4560; color: #a4b9cd; cursor: default; }
-    svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-    .row { display: flex; gap: 1px; width: 100%; min-width: 150px; height: 36px; }
-    .row button { height: 100%; }
-    .slice { flex: 1; padding: 0 10px; border-radius: 6px 0 0 6px; white-space: nowrap; }
-    .add { width: 38px; border-radius: 0 6px 6px 0; }
-    .cart { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; width: 300px; padding: 14px; border: 1px solid #2c4560; border-radius: 12px; background: #111f30; color: #e7eff7; font: 13px/1.4 system-ui, sans-serif; box-shadow: 0 12px 40px rgb(0 0 0 / .45); }
-    .cart h2 { margin: 0 0 8px; font-size: 14px; }
-    .cart ul { max-height: 220px; margin: 0 0 12px; padding: 0; overflow-y: auto; list-style: none; }
+    button { display: inline-flex; align-items: center; justify-content: center; border: 0; padding: 0; background: none; color: var(--text-light); font: inherit; cursor: pointer; transition: color 120ms ease, background 120ms ease; }
+    button:hover { color: var(--text-link); }
+    button:focus-visible { outline: 2px solid var(--text-link); outline-offset: 2px; }
+    svg { ${ICON} }
+    .cart { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; width: 300px; padding: 14px 16px 16px; border: 1px solid var(--line-color); border-radius: 2px; background: var(--bg-color); color: var(--text-color); font: 14px/1.4 "Atlas Grotesk Web", sans-serif; box-shadow: 0 8px 28px rgb(0 0 0 / .3); }
+    .cart h2 { margin: 0 0 8px; font-size: 16px; }
+    .cart ul { max-height: 220px; margin: 0 -7px 12px 0; padding: 0; overflow-y: auto; list-style: none; }
     .cart li { display: flex; align-items: center; gap: 8px; }
     .cart li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cart li small { color: #8fa6bc; font-size: 12px; }
-    .cart li button { width: 28px; height: 28px; border-radius: 6px; background: none; color: #8fa6bc; }
-    .cart li button:hover { background: #1d3148; color: #e7eff7; }
-    .cart .all { width: 100%; height: 38px; border-radius: 8px; }
-    .note { margin: 10px 0 0; color: #ff9a93; }
+    .cart li small { color: var(--text-light); font-size: 12px; }
+    .cart li button { width: 28px; height: 28px; }
+    .cart .all { gap: 7px; width: 100%; height: 36px; border-radius: 2px; background: var(--cta-bg); color: var(--cta-text); font-weight: 700; }
+    .cart .all:hover { background: var(--cta-hover-bg); color: var(--cta-text); }
+    .note { margin: 10px 0 0; color: var(--text-link); }
     [hidden] { display: none !important; }
   `;
   const modelId = () => location.pathname.match(/\/model\/(\d+)/)?.[1] ?? "";
-  const shadow = (host, html) => {
-    const root = host.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${STYLE}</style>${html}`;
-    return (selector) => root.querySelector(selector);
-  };
 
   /* the print cart */
 
   const cartHost = document.createElement("div");
-  const cart = shadow(cartHost, `
+  const cartRoot = cartHost.attachShadow({ mode: "open" });
+  const cart = (selector) => cartRoot.querySelector(selector);
+  cartRoot.innerHTML = `<style>${STYLE}</style>
     <section class="cart" aria-label="Atlantis print cart" hidden>
       <h2></h2><ul></ul>
       <button type="button" class="all">${SLICE}<span></span></button>
       <p class="note" role="alert" hidden></p>
-    </section>`);
+    </section>`;
   let inCart = [];
   const count = (n) => `${n} file${n === 1 ? "" : "s"}`;
   const size = (bytes) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`);
@@ -145,19 +139,25 @@ function offerFiles() {
     const type = [...row.querySelectorAll(".badge")].map((badge) => badge.textContent.trim().toLowerCase());
     const native = row.querySelector(DOWNLOAD);
     if (!native || !type.some((name) => SLICEABLE.includes(name)) || row.querySelector("[data-atlantislice]")) return;
+    // Built like Printables' own Slice row, with its classes (the svelte- one
+    // changes with their releases), so it looks and hovers like its neighbors.
+    const scope = [...native.classList].filter((name) => name.startsWith("svelte-")).join(" ");
     const host = document.createElement("div");
     host.dataset.atlantislice = "";
-    const find = shadow(host, `
-      <div class="row">
-        <button type="button" class="slice">${SLICE}<span>Atlantislice</span></button>
-        <button type="button" class="add" title="Add to print cart" aria-label="Add to print cart">${ADD}</button>
-      </div>`);
+    host.className = `btn btn-outline slicer-download-wrapper btn-ordered ${scope}`;
+    host.innerHTML = `
+      <button type="button" class="btn slicer-download ${scope}">${SLICE}<span>Atlantislice</span></button>
+      <button type="button" class="btn slicer-download ${scope}" style="flex-grow: 0" title="Add to print cart" aria-label="Add to print cart">${ADD}</button>`;
+    for (const icon of host.querySelectorAll("svg")) icon.style.cssText = ICON;
+    const [slice, add] = host.querySelectorAll("button");
+    const label = slice.querySelector("span");
 
     async function take(forCart) {
-      const buttons = [find(".slice"), find(".add")];
       problem(null);
-      for (const button of buttons) button.disabled = true;
-      find(".slice span").textContent = forCart ? "Adding…" : "Sending…";
+      host.inert = true;
+      host.style.opacity = 0.65;
+      host.style.minWidth = `${host.offsetWidth}px`;   // the shorter label must not narrow the rows
+      label.textContent = forCart ? "Adding…" : "Sending…";
       try {
         await ask("arm", { model: modelId(), cart: forCart });
         // Read again: Printables redraws its rows.
@@ -168,12 +168,13 @@ function offerFiles() {
       } catch (error) {
         problem(error);
       } finally {
-        for (const button of buttons) button.disabled = false;
-        find(".slice span").textContent = "Atlantislice";
+        host.inert = false;
+        host.style.opacity = host.style.minWidth = "";
+        label.textContent = "Atlantislice";
       }
     }
-    find(".slice").addEventListener("click", () => take(false));
-    find(".add").addEventListener("click", () => take(true));
+    slice.addEventListener("click", () => take(false));
+    add.addEventListener("click", () => take(true));
     native.after(host);
   }
 
