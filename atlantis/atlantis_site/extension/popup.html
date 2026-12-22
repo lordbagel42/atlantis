@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Atlantislice</title>
+<style>
+  :root { color-scheme: dark; }
+  body { width: 300px; margin: 0 auto; padding: 16px; background: #0b1724; color: #e7eff7; font: 13px/1.5 system-ui, sans-serif; }
+  h1 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; }
+  p { margin: 0 0 12px; color: #a4b9cd; }
+  p:last-child { margin: 0; }
+  strong { color: #e7eff7; }
+  button { padding: 7px 12px; border: 0; border-radius: 8px; background: #1f74be; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { background: #2a86d4; }
+  button:focus-visible { outline: 2px solid #4aa3e8; outline-offset: 2px; }
+</style>
+<h1><img src="icon.png" width="20" height="20" alt="">Atlantislice</h1>
+<div id="off" hidden>
+  <p>One step left. Turn on <strong>Allow User Scripts</strong> on this extension's page. It lets Atlantislice update itself from Atlantis.</p>
+  <button type="button" id="open">Open the extension's page</button>
+</div>
+<div id="on" hidden>
+  <p>Open a model's <strong>Files</strong> tab on Printables and press <strong>Atlantislice</strong> on a file.</p>
+  <p id="state" role="status">Checking for an update&hellip;</p>
+</div>
+<script type="module" src="popup.js"></script>
+</html>

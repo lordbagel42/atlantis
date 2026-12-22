@@ -1,0 +1,26 @@
+{% extends 'root/_base_root.html' %}
+
+{% block page_id %}admin-slicer-page{% endblock %}
+{% block title %}Slicer{% endblock %}
+
+{% block content %}
+<div class="content">
+    {% include "root/_rv_slicer.html" %}
+
+    <details class="rv-card rv-card-install">
+        <summary>
+            <span class="rv-card-title">Chrome extension</span>
+            <span class="rv-card-summary">Send files here straight from Printables</span>
+        </summary>
+        <div class="rv-slicer-install" id="chrome-extension">
+            <p>It adds an Atlantislice button to every STL, 3MF and OBJ on Printables. The <strong>+</strong> beside it collects several files in a print cart first.</p>
+            <ol>
+                <li><a href="{% url 'slicer_extension' %}">Download the extension</a> and unzip it somewhere it can stay.</li>
+                <li>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, press <strong>Load unpacked</strong> and pick the <code>atlantislice</code> folder.</li>
+                <li>Press <strong>Details</strong> on Atlantislice and turn on <strong>Allow User Scripts</strong>.</li>
+            </ol>
+            <p>After that it updates itself.</p>
+        </div>
+    </details>
+</div>
+{% endblock %}

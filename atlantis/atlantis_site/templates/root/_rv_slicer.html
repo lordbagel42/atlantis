@@ -10,6 +10,8 @@ settings left start behind the Settings button.
 Atlantis can't fetch a listing's files itself, so the reviewer downloads them
 and adds them with the button or by dropping them anywhere on the page. A
 Printables .zip is unpacked here, and every import is arranged on the plate.
+The Atlantislice extension (atlantis_site/extension/) saves the download: its
+button on Printables sends the file here.
 The page's own controls (Add files, Supports) are moved into the slicer's top
 bar once it is up, so there is one bar and not two.
 
@@ -33,7 +35,8 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
              data-src="{% static 'atlantis_site/orca-slicer.js' %}"
              data-api="{% url 'orca_forward' '' %}"
              data-zip-src="{% static 'atlantis_site/fusion_format.js' %}"
-             data-csrf="{{ csrf_token }}">
+             data-csrf="{{ csrf_token }}"
+             data-printables="{{ slicer_printables }}">
             <p class="rv-slicer-loading" data-slicer-loading>Loading the slicer&hellip;</p>
         </div>
         <div class="rv-slicer-empty" data-slicer-empty hidden>
@@ -42,6 +45,7 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
             <span class="rv-slicer-empty-actions">
                 <button type="button" class="rv-btn rv-btn-primary" data-slicer-add>Choose files</button>
                 {% if ship.project.printablesUrl %}<a class="rv-btn" href="{{ ship.project.printablesUrl }}/files" target="_blank" rel="noreferrer noopener">Open the listing's files &#8599;</a>{% endif %}
+                <a class="rv-btn" href="{% url 'slicer' %}#chrome-extension" target="_blank" title="Adds a button on Printables that sends files here">Get the Chrome extension</a>
             </span>
         </div>
         <input type="file" multiple accept=".stl,.3mf,.obj,.zip" hidden data-slicer-file>
@@ -327,16 +331,17 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
         return { keep, skipped };
     }
 
+    // Whether the files reached the slicer.
     async function addFiles(fileList) {
         const { keep, skipped } = await expand(Array.from(fileList));
         if (skipped.length) {
             toast(`The slicer can't open ${skipped.join(', ')}. Use the listing's STL or 3MF.`, 'bad');
         }
-        if (!keep.length) return;
+        if (!keep.length) return false;
         card.open = true;
         card.scrollIntoView({ block: 'start', behavior: 'smooth' });
         const slicer = await start();
-        if (!slicer) return;
+        if (!slicer) return false;
         const count = `${keep.length} file${keep.length === 1 ? '' : 's'}`;
         status(`Adding ${count}\u2026`);
         sliced = false;
@@ -345,7 +350,15 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
         // Imports land in the middle of the plate, on top of each other. A
         // frame later the workspace has them, and can lay them out.
         requestAnimationFrame(() => workspace.arrangeActivePlate());
+        return true;
     }
+
+    // Files from the Atlantislice extension (atlantislice.js), which keeps
+    // them until it hears that they were added.
+    window.addEventListener('message', async ({ source, data }) => {
+        if (source !== window || data?.atlantislice !== 'files') return;
+        if (await addFiles(data.files)) window.postMessage({ atlantislice: 'added' }, location.origin);
+    });
 
     card.querySelectorAll('[data-slicer-add]').forEach((button) => button.addEventListener('click', () => fileInput.click()));
     fileInput.addEventListener('change', () => {

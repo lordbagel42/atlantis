@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Atlantislice",
+  "version": "1.0.0",
+  "description": "Sends files from Printables to the Atlantis slicer.",
+  "minimum_chrome_version": "140",
+  "icons": { "128": "icon.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Atlantislice" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["userScripts", "scripting", "downloads", "alarms", "storage", "unlimitedStorage"],
+  "host_permissions": ["https://*.printables.com/*", "https://atlantis.hackclub.com/*"]
+}

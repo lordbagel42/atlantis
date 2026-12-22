@@ -1,8 +1,11 @@
+import io
+import json
+import zipfile
 from unittest.mock import MagicMock, patch
 
 from django.test import override_settings
 
-from .base import BaseTestCase, grant_perms, make_user
+from .base import BaseTestCase, grant_perms, make_project, make_ship, make_user
 
 UPSTREAM = "atlantis_site.views.admin.orca.requests.request"
 
@@ -71,3 +74,46 @@ class OrcaForwardTests(BaseTestCase):
 		with patch(UPSTREAM) as request:
 			self.assertNotEqual(self.client.get("/root/orca/healthz").status_code, 200)
 		request.assert_not_called()
+
+
+@override_settings(SLICER_PROTOTYPE=True)
+class SlicerPageTests(BaseTestCase):
+	"""root/slicer/ is where the Atlantislice extension sends a Printables
+	model's files: to the model's review when it has one."""
+
+	def setUp(self):
+		super().setUp()
+		self.reviewer = grant_perms(make_user("t1rev"), "t1_review")
+		self.client.force_login(self.reviewer)
+
+	def ship_listing(self, owner, model, **kwargs):
+		url = f"https://www.printables.com/model/{model}-thing"
+		return make_ship(make_project(owner, printablesUrl=url), **kwargs)
+
+	def test_opens_the_review_of_that_model_only(self):
+		owner = make_user("shipper")
+		self.ship_listing(owner, 12345)
+		ship = self.ship_listing(owner, 1234)
+		self.assertRedirects(
+			self.client.get("/root/slicer/?printables=1234"), f"/root/review/{ship.id}", fetch_redirect_response=False,
+		)
+
+	def test_opens_a_bare_slicer_when_the_reviewer_has_no_review_of_it(self):
+		self.ship_listing(self.reviewer, 1)
+		self.ship_listing(make_user("waiting"), 2, timelapse_approved=False)
+		for query, model in (("?printables=1", "1"), ("?printables=2", "2"), ("?printables=3", "3"), ("?printables=(", ""), ("", "")):
+			with self.subTest(query=query):
+				self.assertContains(self.client.get(f"/root/slicer/{query}"), f'data-printables="{model}"')
+
+	def test_the_extension_sends_to_the_atlantis_it_came_from(self):
+		response = self.client.get("/root/slicer/extension.zip", HTTP_HOST="preview.example", secure=True)
+		with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+			manifest = json.loads(archive.read("atlantislice/manifest.json"))
+			self.assertIn("atlantislice/background.js", archive.namelist())
+		self.assertEqual(manifest["host_permissions"], ["https://*.printables.com/*", "https://preview.example/*"])
+
+	def test_only_reviewers_get_them(self):
+		self.client.force_login(make_user("nobody"))
+		for path in ("/root/slicer/", "/root/slicer/extension.zip"):
+			with self.subTest(path=path):
+				self.assertNotEqual(self.client.get(path).status_code, 200)

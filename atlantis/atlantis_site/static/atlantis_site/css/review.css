@@ -4139,3 +4139,19 @@ html.rv-fusion-locked { overflow: hidden; }
     font-size: 18px;
     color: var(--oc-ink);
 }
+
+/* How to install the Chrome extension, on the slicer's own page */
+.root-page .rv-card-install { margin-top: 16px; }
+
+.root-page .rv-slicer-install {
+    max-width: 70ch;
+    padding: 14px 16px 16px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--oc-ink-2);
+}
+
+.root-page .rv-slicer-install :is(p, ol) { margin: 0 0 10px; }
+.root-page .rv-slicer-install ol { padding-left: 20px; }
+.root-page .rv-slicer-install li + li { margin-top: 6px; }
+.root-page .rv-slicer-install p:last-child { margin: 0; }

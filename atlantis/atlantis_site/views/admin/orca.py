@@ -9,14 +9,23 @@ cookies. Bodies stream both ways, since G-code and sliced 3MF files run to
 several MB.
 """
 
+import io
 import re
+import zipfile
+from pathlib import Path
 
 import requests
 from django.conf import settings
-from django.http import Http404, HttpResponseNotAllowed, JsonResponse, StreamingHttpResponse
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed, JsonResponse, StreamingHttpResponse
+from django.shortcuts import redirect, render
 
+from ...models import Ship
 from ..helpers import check_perms, staff_member_required
+from .queue import is_own_item
 from .review import T1_VIEW_PERMS
+
+EXTENSION_DIR = Path(__file__).resolve().parents[2] / "extension"
+EXTENSION_HOME = "https://atlantis.hackclub.com"
 
 ALLOWED_PATH = re.compile(r"^(?:healthz|v1/jobs(?:/[A-Za-z0-9._-]+)*|v2(?:/[A-Za-z0-9._-]+)+)$")
 ALLOWED_METHODS = ("GET", "POST", "DELETE")
@@ -93,3 +102,47 @@ def orca_forward(request, path):
         response["Content-Length"] = upstream.headers["Content-Length"]
     response._resource_closers.append(upstream.close)
     return response
+
+
+@staff_member_required
+@check_perms(T1_VIEW_PERMS)
+def slicer(request):
+    """The slicer on a page of its own, for files that aren't part of a review.
+
+    The Atlantislice extension opens this for a Printables model with
+    ?printables=<id>, which goes to that model's T1 review when it has one.
+    """
+    if not settings.SLICER_PROTOTYPE:
+        raise Http404
+    model_id = request.GET.get("printables", "")
+    if not re.fullmatch(r"[0-9]{1,12}", model_id):
+        model_id = ""
+    if model_id:
+        ships = Ship.objects.filter(
+            status=Ship.ShipStatus.T1_QUEUE,
+            project__deleted=False,
+            project__printablesUrl__regex=rf"/model/{model_id}([^0-9]|$)",
+        ).select_related("project").order_by("created_at")
+        for ship in ships:
+            if ship.timelapse_cleared and not is_own_item("t1", ship, request.user):
+                return redirect("review_project", ship_id=ship.id)
+    return render(request, "root/slicer.html", {"slicer_model": None, "slicer_printables": model_id})
+
+
+@staff_member_required
+@check_perms(T1_VIEW_PERMS)
+def slicer_extension(request):
+    """The Atlantislice extension as a .zip, set to send to this Atlantis."""
+    if not settings.SLICER_PROTOTYPE:
+        raise Http404
+    home = request.build_absolute_uri("/").rstrip("/")
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(EXTENSION_DIR.iterdir()):
+            content = path.read_bytes()
+            if path.name == "manifest.json":
+                content = content.replace(EXTENSION_HOME.encode(), home.encode())
+            archive.writestr(f"atlantislice/{path.name}", content)
+    return HttpResponse(packed.getvalue(), content_type="application/zip", headers={
+        "Content-Disposition": 'attachment; filename="atlantislice.zip"',
+    })

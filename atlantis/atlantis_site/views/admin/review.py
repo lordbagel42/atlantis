@@ -13,6 +13,7 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
 
 import json
+import re
 
 from ...models import (
     AirtableSubmission, AuditLog, InternalComment, Profile, Project, Ship, T1, T2, T3,
@@ -358,6 +359,12 @@ def t1_rollback_block(t1):
 
     return None
 
+def printables_model_id(project):
+    """The number in the project's Printables link, or "" without one."""
+    match = re.search(r"/model/(\d+)", project.printablesUrl)
+    return match[1] if match else ""
+
+
 def printables_listing(ship):
     """What the review pages show of the ship's Printables model, or None.
 
@@ -465,6 +472,7 @@ def review_project(request, ship_id):
         "t1_checklist": T1_CHECKLIST,
         "slicer_prototype": settings.SLICER_PROTOTYPE,
         "slicer_model": slicer_model(journals) if settings.SLICER_PROTOTYPE else None,
+        "slicer_printables": printables_model_id(ship.project),
         # A T1 reviewer can't lock; one who also reviews at T2 can, from here.
         "can_lock": has_any_perm(request.user, LOCK_PERMS),
         "can_flag": has_any_perm(request.user, FLAG_PERMS),
