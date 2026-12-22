@@ -4,6 +4,7 @@ import zipfile
 from unittest.mock import MagicMock, patch
 
 from django.test import override_settings
+from django.urls import reverse
 
 from .base import BaseTestCase, grant_perms, make_project, make_ship, make_user
 
@@ -111,6 +112,11 @@ class SlicerPageTests(BaseTestCase):
 			manifest = json.loads(archive.read("atlantislice/manifest.json"))
 			self.assertIn("atlantislice/background.js", archive.namelist())
 		self.assertEqual(manifest["host_permissions"], ["https://*.printables.com/*", "https://preview.example/*"])
+
+	def test_the_rail_links_to_the_slicer_only_while_it_is_on(self):
+		self.assertContains(self.client.get("/root/slicer/"), '<a href="/root/slicer/" aria-current="page">slicer</a>', html=True)
+		with override_settings(SLICER_PROTOTYPE=False):
+			self.assertNotContains(self.client.get(reverse("review_dash")), "/root/slicer/")
 
 	def test_only_reviewers_get_them(self):
 		self.client.force_login(make_user("nobody"))

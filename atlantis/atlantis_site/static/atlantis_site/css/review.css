@@ -4140,6 +4140,9 @@ html.rv-fusion-locked { overflow: hidden; }
     color: var(--oc-ink);
 }
 
+/* On its own page the slicer takes the window, less the bar of the card below it */
+#admin-slicer-page .rv-slicer { height: max(480px, calc(100vh - 190px)); }
+
 /* How to install the Chrome extension, on the slicer's own page */
 .root-page .rv-card-install { margin-top: 16px; }
 

@@ -17,6 +17,7 @@ else's decision can take up to the TTL to show.
 """
 
 from django import template
+from django.conf import settings
 from django.core.cache import cache
 from django.urls import reverse
 from django.utils.html import format_html
@@ -76,7 +77,7 @@ def nav_badge(key):
 # not merely one that matches.
 NAV_PAGES = (
     "admin_dash", "review_dash", "ysws_review_dash", "fraud_review_dash",
-    "timelapse_review_dash", "review_audit", "payout_audit", "shop_dash", "fulfillment_dash",
+    "timelapse_review_dash", "slicer", "review_audit", "payout_audit", "shop_dash", "fulfillment_dash",
     "reviewer_shop_dash", "users", "manage_projects", "challenge_dash",
     "audit_log", "review_counts", "metrics",
 )
@@ -107,3 +108,10 @@ def nav_current(context, name):
     if request is not None and nav_owner(request.path) == name:
         return mark_safe(' aria-current="page"')
     return ""
+
+
+@register.simple_tag
+def slicer_enabled():
+    """Whether root/slicer/ is there to link to; it is a 404 while the
+    prototype is off."""
+    return settings.SLICER_PROTOTYPE
