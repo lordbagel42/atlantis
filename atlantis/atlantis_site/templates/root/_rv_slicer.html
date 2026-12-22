@@ -176,6 +176,8 @@ screen. Shown only when settings.SLICER_PROTOTYPE is on.
             sliced = false;
             status('Changed since the last slice', 'Slice again', 'warn');
         }
+        // The Slice button turns green and says so (review.css).
+        card.querySelector('.rv-slicer').toggleAttribute('data-sliced', sliced && !workspace.slicing);
     }
 
     // The reviewer pages' colours ("dark oceanic"), from orca-cloud's

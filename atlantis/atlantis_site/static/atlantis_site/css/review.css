@@ -3806,6 +3806,42 @@ html.rv-fusion-locked { overflow: hidden; }
 
 .root-page .rv-slicer .topbar .btn-primary { font-weight: 600; }
 
+/* The plate as it stands is sliced. Any change to it brings Slice Plate back;
+   until then the button still slices again. */
+.root-page .rv-slicer .topbar-slice-btn {
+    transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.root-page .rv-slicer[data-sliced] .topbar-slice-btn {
+    justify-content: center;
+    border-color: var(--oc-good);
+    background: var(--oc-good);
+    color: var(--oc-bg);
+}
+
+.root-page .rv-slicer[data-sliced] .topbar-slice-btn:hover {
+    border-color: #55d6b0;
+    background: #55d6b0;
+}
+
+.root-page .rv-slicer[data-sliced] .topbar-slice-btn > * { display: none; }
+.root-page .rv-slicer[data-sliced] .topbar-slice-btn::after { content: "Sliced!"; }
+
+.root-page .rv-slicer[data-sliced] .topbar-slice-btn::before {
+    content: "";
+    width: 5px;
+    height: 10px;
+    margin: -3px 3px 0 2px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+/* As wide as "Slice Plate", so the bar does not shift. */
+@container (min-width: 681px) {
+    .root-page .rv-slicer .topbar-slice-btn { min-width: 112px; }
+}
+
 .root-page .rv-slicer .topbar [data-slicer-settings][aria-expanded="true"] {
     border-color: var(--oc-tide);
     background: var(--oc-tide-soft);
